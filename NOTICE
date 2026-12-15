@@ -1,0 +1,11 @@
+Alpha Browser
+Copyright 2026 kostyak438
+
+The app includes a subset of Google Material Icons, from Google’s
+material-design-icons project (Apache License 2.0). The font was subset
+for size; the license is included in app/src/main/assets/LICENSE.
+https://github.com/google/material-design-icons
+
+The build tooling includes the Gradle 8.9 wrapper (Gradle, Inc., Apache 2.0).
+https://github.com/gradle/gradle/tree/v8.9.0
+Android System WebView is provided separately by the device.
