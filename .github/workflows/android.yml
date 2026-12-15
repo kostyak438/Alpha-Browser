@@ -1,0 +1,63 @@
+name: Android
+on:
+  pull_request:
+  push:
+    branches: [main]
+    tags: ['v*', '[0-9]*']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: android-actions/setup-android@v3
+      - run: sdkmanager 'platforms;android-35' 'build-tools;35.0.0'
+      - run: bash tests/run.sh
+      - run: bash gradlew --no-daemon assembleDebug assembleRelease
+      - uses: actions/upload-artifact@v4
+        with:
+          name: apks
+          path: app/build/outputs/apk/**/*.apk
+          if-no-files-found: error
+  release:
+    if: startsWith(github.ref, 'refs/tags/') && github.repository == 'kostyak438/Alpha-Browser'
+    needs: build
+    environment: release
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: apks
+      - uses: android-actions/setup-android@v3
+      - run: sdkmanager 'build-tools;35.0.0'
+      - name: Sign and verify
+        env:
+          KEY_DATA: ${{ secrets.ALPHA_KEY_BASE64 }}
+          KEY_PASSWORD: ${{ secrets.ALPHA_PASSWORD }}
+        run: |
+          set -eu
+          [[ "$GITHUB_REF_NAME" =~ ^v?[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          key=$(mktemp)
+          trap 'rm -f "$key"' EXIT
+          printf %s "$KEY_DATA" | base64 -d > "$key"
+          tools="$ANDROID_HOME/build-tools/35.0.0"
+          apk="Alpha-Browser-${GITHUB_REF_NAME#v}.apk"
+          "$tools/apksigner" sign --ks "$key" --ks-key-alias alpha --ks-pass env:KEY_PASSWORD --out "$apk" release/app-release-unsigned.apk
+          "$tools/apksigner" verify --print-certs "$apk" > cert.txt
+          grep -Fq 'a404bc92cfda8880dacb7bc8c7c4c2c336de2bee63e270b4bee3b4edd9a710fc' cert.txt
+          sha256sum "$apk" > SHA256SUMS.txt
+      - name: Prepare beta release for review
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create "$GITHUB_REF_NAME" Alpha-Browser-*.apk SHA256SUMS.txt --repo "$GITHUB_REPOSITORY" --verify-tag --draft --prerelease --generate-notes
+        
