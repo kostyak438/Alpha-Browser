@@ -1,0 +1,4 @@
+package app.alphabreeze.browser;
+import java.util.*;
+class UpdateTest {
+ public static void main(String[] args){Calendar c=Calendar.getInstance();c.clear();c.set(2024,0,31);long a=c.getTimeInMillis();int[] days={1,7,29,366};for(int i=0;i<4;i++){c.setTimeInMillis(a);c.add(Calendar.DATE,days[i]);assert !Core.expired(a,c.getTimeInMillis()-1,1,i);assert Core.expired(a,c.getTimeInMillis(),1,i);}assert !Core.expired(a,Long.MAX_VALUE,0,0);assert Core.matches("Поиск настроек","НАСТР");assert Core.matches("https://example.com","EXAMPLE");assert !Core.matches("Appearance","tabs");assert Core.matches("Größe"," GRÖ ");List<Integer> ids=new ArrayList<>();for(int i=0;i<11;i++)ids.add(i);for(int i=0;i<11;i++)for(int j=0;j<11;j++){int id=ids.get(i);Core.move(ids,i,j);assert ids.get(j)==id&&new HashSet<>(ids).size()==11;}System.out.println("Update assertions passed");}}
